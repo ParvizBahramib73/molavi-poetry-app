@@ -45,7 +45,7 @@ describe('PoemMeaningComponent', () => {
       { vOrder: 1, text: 'شعری که هنوز توضیح ندارد', position: 'RIGHT' },
     ] });
     fixture.detectChanges();
-    component.toggle();
+    (fixture.nativeElement.querySelector('.meaning__trigger') as HTMLButtonElement).click();
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('هنوز توضیح بررسی‌شده‌ای آماده نشده');
   });
