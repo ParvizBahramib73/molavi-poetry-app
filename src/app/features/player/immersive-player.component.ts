@@ -15,6 +15,8 @@ import { Router, RouterLink } from '@angular/router';
 
 import { GanjoorService } from '../../core/ganjoor.service';
 import { PoetryLibraryService } from '../../core/poetry-library.service';
+import { PoetSelectionService } from '../../core/poet-selection.service';
+import { poetForUrl } from '../../models/domain.constants';
 import { createPoetryQuoteImage } from '../../core/poetry-share';
 import { GanjoorApiError, Poem, Recitation, Verse } from '../../models';
 import { EmptyStateComponent } from '../../shared/empty-state/empty-state.component';
@@ -137,7 +139,7 @@ function normalizeRecitationArtist(value: string | null | undefined): string {
 
           <div class="player__titles">
             <h1 class="player__title">{{ poem.title }}</h1>
-            <p class="player__poet">مولانا جلال‌الدین رومی</p>
+            <p class="player__poet">{{ poetDisplayName }}</p>
             @if (recitation) {
               <button
                 type="button"
@@ -191,7 +193,7 @@ function normalizeRecitationArtist(value: string | null | undefined): string {
 
         <div class="player__quick-actions" role="group" aria-label="کارهای اصلی شعر">
           <button type="button" class="player__quick-action player__quick-action--primary" (click)="openPicker()">
-            <span aria-hidden="true">☷</span> انتخاب شعر
+            <span aria-hidden="true">☷</span> انتخاب شعر و شاعر
           </button>
           <a class="player__quick-action" [routerLink]="['/poem', poem.id]">
             <span aria-hidden="true">▤</span> خواندن متن
@@ -1399,6 +1401,7 @@ export class ImmersivePlayerComponent implements OnInit, OnDestroy {
     private readonly ganjoor: GanjoorService,
     private readonly router: Router,
     private readonly library: PoetryLibraryService,
+    private readonly poets: PoetSelectionService,
     private readonly cdr: ChangeDetectorRef,
   ) {
     // Read persistent user choices before Angular applies route-bound inputs.
@@ -1789,6 +1792,9 @@ export class ImmersivePlayerComponent implements OnInit, OnDestroy {
   // شیت انتخاب شعر
   // -------------------------------------------------------------------------
 
+  /** Display the current poem's author, not the previously selected menu value. */
+  get poetDisplayName(): string { return poetForUrl(this.poem?.fullUrl ?? '').displayName; }
+
   /** باز کردن شیت انتخاب شعر. */
   openPicker(): void {
     this.pickerOpen = true;
@@ -2056,7 +2062,7 @@ export class ImmersivePlayerComponent implements OnInit, OnDestroy {
       ) {
         await navigator.share({
           title: this.poem.title,
-          text: `${verse}\n\n— مولانا جلال‌الدین رومی`,
+          text: `${verse}\n\n— ${this.poetDisplayName}`,
           files: [file],
         });
         return;
@@ -2177,6 +2183,7 @@ export class ImmersivePlayerComponent implements OnInit, OnDestroy {
 
   /** اعمال شعر دریافت‌شده و بازنشانی وضعیت پخش. */
   private applyPoem(poem: Poem): void {
+    this.poets.selectFromPoemUrl(poem.fullUrl ?? '');
     this.poem = poem;
     this.lyricVerses = poem.verses.filter(
       (v) => (v.text ?? '').trim().length > 0,

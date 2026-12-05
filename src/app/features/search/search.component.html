@@ -6,10 +6,19 @@
   [attr.aria-busy]="loading || loadingMore"
 >
   <header class="search__header">
-    <p class="search__eyebrow">جست‌وجو در اشعار مولانا</p>
+    <p class="search__eyebrow">جست‌وجو در اشعار {{ poets.selected.name }}</p>
     <h1 id="search-title">یک بیت یادت مانده؟</h1>
     <p class="search__subtitle">حتی چند کلمه از وسط شعر را هم می‌توانی بنویسی.</p>
   </header>
+
+  <div class="search__poets" role="group" aria-label="انتخاب شاعر">
+    @for (poet of poets.poets; track poet.id) {
+      <button type="button" class="search__poet-choice"
+        [class.search__poet-choice--active]="poets.selectedId() === poet.id"
+        [attr.aria-pressed]="poets.selectedId() === poet.id"
+        (click)="selectPoet(poet.id)">{{ poet.name }}</button>
+    }
+  </div>
 
   <form class="search__form" (ngSubmit)="onSubmit()" role="search">
     <label for="molavi-search-input">بخشی از شعر را بنویس</label>

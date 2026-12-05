@@ -7,6 +7,8 @@ import { Subject, Subscription, from, of } from 'rxjs';
 import { catchError, debounceTime, distinctUntilChanged, map, mergeMap, tap } from 'rxjs/operators';
 
 import { GanjoorService } from '../../core/ganjoor.service';
+import { PoetSelectionService } from '../../core/poet-selection.service';
+import { SupportedPoetId } from '../../models/domain.constants';
 import { findVersePreview, normalizePersianText, VersePreview } from '../../core/search-text';
 import { GanjoorApiError, PoemSummary, Verse } from '../../models';
 import { ErrorStateComponent } from '../../shared/error-state/error-state.component';
@@ -38,7 +40,7 @@ export class SearchComponent implements OnInit, OnDestroy {
 
   term = '';
   readonly maxLength = MAX_TERM_LENGTH;
-  readonly examples = ['بشنو از نی', 'از محبت', 'عشق'];
+  get examples(): string[] { return this.poets.selectedId() === 3 ? ['ای دوست بیا', 'چرخ فلک', 'کوزه‌گری'] : ['بشنو از نی', 'از محبت', 'عشق']; }
   results: SearchHit[] = [];
   visibleCount = RESULTS_PER_STEP;
   hasMore = false;
@@ -59,9 +61,26 @@ export class SearchComponent implements OnInit, OnDestroy {
   private previewSubscription: Subscription | null = null;
   private readonly verseCache = new Map<number, Verse[]>();
 
-  constructor(private readonly ganjoor: GanjoorService, private readonly cdr: ChangeDetectorRef) {}
+  constructor(private readonly ganjoor: GanjoorService, readonly poets: PoetSelectionService, private readonly cdr: ChangeDetectorRef) {}
 
   get visibleResults(): SearchHit[] { return this.results.slice(0, this.visibleCount); }
+
+  selectPoet(id: SupportedPoetId): void {
+    if (this.poets.selectedId() === id) return;
+    this.poets.select(id);
+    this.generation++;
+    this.cancelRequests();
+    this.results = [];
+    this.visibleCount = RESULTS_PER_STEP;
+    this.hasMore = false;
+    this.searched = false;
+    this.loading = false;
+    this.loadingMore = false;
+    this.error = null;
+    this.lastSearchedTerm = '';
+    if (normalizePersianText(this.term).length >= MIN_TERM_LENGTH) this.onSubmit();
+    this.cdr.markForCheck();
+  }
 
   ngOnInit(): void {
     this.inputSubscription = this.inputChanges.pipe(
@@ -142,7 +161,7 @@ export class SearchComponent implements OnInit, OnDestroy {
     this.loadingMore = true;
     this.moreError = false;
     this.loadMoreSubscription?.unsubscribe();
-    this.loadMoreSubscription = this.ganjoor.searchPoems(this.lastSearchedTerm, this.currentPage + 1)
+    this.loadMoreSubscription = (this.poets.selectedId() === 5 ? this.ganjoor.searchPoems(this.lastSearchedTerm, this.currentPage + 1) : this.ganjoor.searchPoems(this.lastSearchedTerm, this.currentPage + 1, 3))
       .subscribe({
         next: (page) => {
           if (generation !== this.generation) return;
@@ -180,7 +199,7 @@ export class SearchComponent implements OnInit, OnDestroy {
     this.currentPage = 0;
     this.hasMore = false;
     const generation = this.generation;
-    this.searchSubscription = this.ganjoor.searchPoems(term, 1).subscribe({
+    this.searchSubscription = (this.poets.selectedId() === 5 ? this.ganjoor.searchPoems(term, 1) : this.ganjoor.searchPoems(term, 1, 3)).subscribe({
       next: (page) => {
         if (generation !== this.generation) return;
         this.results = page.results.map((item) => this.toHit(item));
