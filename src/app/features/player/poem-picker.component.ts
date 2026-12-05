@@ -10,6 +10,8 @@ import {
 import { Router } from '@angular/router';
 
 import { GanjoorService } from '../../core/ganjoor.service';
+import { PoetSelectionService } from '../../core/poet-selection.service';
+import { SupportedPoetId } from '../../models/domain.constants';
 import {
   Category,
   CategorySummary,
@@ -102,7 +104,15 @@ interface PickerLevel {
           </header>
 
           <div class="picker__body">
-            <p class="picker__hint">برای ادامه، نام یک کتاب یا شعر را لمس کن.</p>
+            <div class="picker__poets" role="group" aria-label="انتخاب شاعر">
+              @for (poet of poets.poets; track poet.id) {
+                <button type="button" class="picker__poet-choice"
+                  [class.picker__poet-choice--active]="poets.selectedId() === poet.id"
+                  [attr.aria-pressed]="poets.selectedId() === poet.id"
+                  (click)="selectPoet(poet.id)">{{ poet.name }}</button>
+              }
+            </div>
+            <p class="picker__hint">شاعر و سپس شعر دلخواهت را انتخاب کن.</p>
             @if (loading) {
               <app-loading-indicator message="در حال بارگذاری…" />
             } @else if (error) {
@@ -265,6 +275,10 @@ interface PickerLevel {
         -webkit-overflow-scrolling: touch;
       }
 
+      .picker__poets { display: flex; gap: .6rem; margin-bottom: .85rem; }
+      .picker__poet-choice { flex: 1; min-height: 48px; border-radius: 12px; border: 1px solid rgba(212,175,55,.3); background: rgba(255,255,255,.05); color: #f8f5ec; font: inherit; font-weight: 700; cursor: pointer; }
+      .picker__poet-choice--active { background: rgba(212,175,55,.22); border-color: #e4c36b; color: #ffe5a0; }
+      .picker__poet-choice:focus-visible { outline: 2px solid #fff3cc; outline-offset: 3px; }
       .picker__hint {
         margin: 0 0 0.75rem;
         color: #f3deb0;
@@ -421,6 +435,7 @@ export class PoemPickerComponent {
 
   constructor(
     private readonly ganjoor: GanjoorService,
+    readonly poets: PoetSelectionService,
     private readonly router: Router,
     private readonly cdr: ChangeDetectorRef,
   ) {}
@@ -444,6 +459,14 @@ export class PoemPickerComponent {
     this.closed.emit();
   }
 
+  /** One tap changes poet; browsing resets to that poet's root without extra screens. */
+  selectPoet(id: SupportedPoetId): void {
+    if (this.poets.selectedId() === id) return;
+    this.poets.select(id);
+    this.rootLoaded = false;
+    this.loadRoot();
+  }
+
   /** تلاش مجدد بارگذاری سطح جاری. */
   reloadCurrent(): void {
     this.lastLoad();
@@ -456,11 +479,13 @@ export class PoemPickerComponent {
     this.error = null;
     this.cdr.markForCheck();
 
-    this.ganjoor.getPoet().subscribe({
+    const poetId = this.poets.selectedId();
+    this.ganjoor.getPoet(poetId === 5 ? undefined : poetId).subscribe({
       next: (poet) => {
+        if (this.poets.selectedId() !== poetId) return;
         this.rootLoaded = true;
         this.history = [];
-        this.heading = poet.rootCategory?.title || 'آثار مولانا';
+        this.heading = poet.rootCategory?.title || ('آثار ' + this.poets.selected.name);
         this.categories = poet.rootCategory?.children ?? [];
         this.poems = poet.rootCategory?.poems ?? [];
         this.loading = false;
@@ -487,8 +512,10 @@ export class PoemPickerComponent {
     this.error = null;
     this.cdr.markForCheck();
 
-    this.ganjoor.getCategory(cat.id).subscribe({
+    const poetId = this.poets.selectedId();
+    this.ganjoor.getCategory(cat.id, poetId === 5 ? undefined : poetId).subscribe({
       next: (category: Category) => {
+        if (this.poets.selectedId() !== poetId) return;
         this.history = [...this.history, snapshot];
         this.heading = category.title || cat.title;
         this.categories = category.children ?? [];
