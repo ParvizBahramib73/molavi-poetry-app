@@ -18,6 +18,7 @@ import {
   BASE_URL,
   MOULAVI_POET_ID,
   MOULAVI_URL_SLUG,
+  SupportedPoetId,
 } from '../models/domain.constants';
 
 /**
@@ -76,6 +77,7 @@ function scopeUrlParam(rawValue: string): string {
 export function buildScopedUrl(
   path: string,
   params: Record<string, string | number> = {},
+  poetId: SupportedPoetId = MOULAVI_POET_ID,
 ): string {
   const normalizedPath = path.startsWith('/') ? path : `/${path}`;
   const search = isSearchRequest(normalizedPath, params);
@@ -95,7 +97,7 @@ export function buildScopedUrl(
 
   // تضمین محدودسازی جست‌وجو به مولوی.
   if (search) {
-    query.set('poetId', String(MOULAVI_POET_ID));
+    query.set('poetId', String(poetId));
   }
 
   const queryString = query.toString();
