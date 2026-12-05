@@ -193,7 +193,7 @@ function normalizeRecitationArtist(value: string | null | undefined): string {
 
         <div class="player__quick-actions" role="group" aria-label="کارهای اصلی شعر">
           <button type="button" class="player__quick-action player__quick-action--primary" (click)="openPicker()">
-            <span aria-hidden="true">☷</span> انتخاب شاعر و شعر
+            <span aria-hidden="true">☷</span> انتخاب شعر و شاعر
           </button>
           <a class="player__quick-action" [routerLink]="['/poem', poem.id]">
             <span aria-hidden="true">▤</span> خواندن متن
