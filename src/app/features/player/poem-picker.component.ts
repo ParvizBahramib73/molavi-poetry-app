@@ -480,7 +480,7 @@ export class PoemPickerComponent {
     this.cdr.markForCheck();
 
     const poetId = this.poets.selectedId();
-    this.ganjoor.getPoet(poetId === 5 ? undefined : poetId).subscribe({
+    (poetId === 5 ? this.ganjoor.getPoet() : this.ganjoor.getPoet(poetId)).subscribe({
       next: (poet) => {
         if (this.poets.selectedId() !== poetId) return;
         this.rootLoaded = true;
@@ -513,7 +513,7 @@ export class PoemPickerComponent {
     this.cdr.markForCheck();
 
     const poetId = this.poets.selectedId();
-    this.ganjoor.getCategory(cat.id, poetId === 5 ? undefined : poetId).subscribe({
+    (poetId === 5 ? this.ganjoor.getCategory(cat.id) : this.ganjoor.getCategory(cat.id, poetId)).subscribe({
       next: (category: Category) => {
         if (this.poets.selectedId() !== poetId) return;
         this.history = [...this.history, snapshot];
