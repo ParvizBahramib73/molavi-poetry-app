@@ -266,3 +266,9 @@
   .search__submit { padding-inline: 0.55rem; }
   .search__verse { font-size: 1.03rem; }
 }
+
+/* One-tap, accessible poet choice above the search input. */
+.search__poets { display: flex; gap: .65rem; margin: .7rem 0 1rem; }
+.search__poet-choice { flex: 1; min-height: 48px; border-radius: 12px; border: 1px solid rgba(212,175,55,.35); background: rgba(212,175,55,.08); color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
+.search__poet-choice--active { background: rgba(212,175,55,.25); border-color: #d4af37; }
+.search__poet-choice:focus-visible { outline: 2px solid #d4af37; outline-offset: 3px; }
