@@ -1,6 +1,7 @@
 import {
-  ChangeDetectionStrategy, Component, HostListener, Input, OnChanges,
+  ChangeDetectionStrategy, Component, ElementRef, HostListener, Input, OnChanges, ViewChild,
 } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { Poem } from '../../models/models';
 import { findPoemMeaning } from '../../core/poem-meanings';
 
@@ -11,6 +12,7 @@ import { findPoemMeaning } from '../../core/poem-meanings';
 @Component({
   selector: 'app-poem-meaning',
   standalone: true,
+  imports: [NgTemplateOutlet],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (poem) {
@@ -21,11 +23,7 @@ import { findPoemMeaning } from '../../core/poem-meanings';
           <span aria-hidden="true">✦</span> معنی و مفهوم
           <span aria-hidden="true">{{ open ? '⌃' : '⌄' }}</span>
         </button>
-        @if (open) {
-          @if (variant === 'sheet') {
-            <button type="button" class="meaning__backdrop"
-              aria-label="بستن معنی و مفهوم" (click)="close()"></button>
-          }
+        <ng-template #meaningBody>
           <section class="meaning__panel" [id]="panelId"
             role="region" aria-label="معنی و مفهوم شعر">
             <header class="meaning__header">
@@ -53,6 +51,14 @@ import { findPoemMeaning } from '../../core/poem-meanings';
               <p class="meaning__note">برای جلوگیری از نمایش معنی حدسی، فقط توضیح‌های آماده و قابل بازبینی نشان داده می‌شوند.</p>
             }
           </section>
+        </ng-template>
+        @if (variant === 'sheet') {
+          <dialog #dialog class="meaning__dialog" aria-label="معنی و مفهوم شعر"
+            (click)="onDialogClick($event)" (close)="onNativeClose()">
+            <ng-container [ngTemplateOutlet]="meaningBody" />
+          </dialog>
+        } @else if (open) {
+          <ng-container [ngTemplateOutlet]="meaningBody" />
         }
       </div>
     }
@@ -80,11 +86,17 @@ import { findPoemMeaning } from '../../core/poem-meanings';
     .meaning__panel dl div { display:flex; align-items:baseline; gap:.65rem; padding:.2rem 0; }
     .meaning__panel dt { font-weight:800; min-width:4rem; }
     .meaning__panel dd { margin:0; }
-    .meaning--sheet .meaning__backdrop { position:fixed; inset:0; z-index:70;
-      border:0; background:rgba(5,9,18,.7); cursor:pointer; }
-    .meaning--sheet .meaning__panel { position:fixed; z-index:71;
-      inset-inline:0; bottom:0; margin:0 auto; max-width:540px; max-height:78dvh;
-      border-radius:24px 24px 0 0; padding-bottom:calc(1rem + env(safe-area-inset-bottom)); }
+    /* Native modal dialog is promoted to the browser top layer. Unlike fixed
+       descendants, it cannot be clipped by the player's overflow:hidden or
+       hidden by other stacking contexts on mobile browsers. */
+    .meaning__dialog { box-sizing:border-box; position:fixed; inset:auto 0 0;
+      width:100%; max-width:540px; max-height:80dvh; margin:0 auto; padding:0;
+      border:0; border-radius:24px 24px 0 0; overflow-y:auto; overscroll-behavior:contain;
+      color:#30271c; background:#f9f4e9; box-shadow:0 -8px 36px rgba(0,0,0,.33); }
+    .meaning__dialog::backdrop { background:rgba(5,9,18,.73); }
+    .meaning__dialog .meaning__panel { max-height:none; overflow:visible; margin:0;
+      border:0; border-radius:24px 24px 0 0;
+      padding-bottom:calc(1rem + env(safe-area-inset-bottom)); }
     @media (prefers-reduced-motion: reduce) { .meaning * { scroll-behavior:auto; } }
   `],
 })
@@ -93,11 +105,28 @@ export class PoemMeaningComponent implements OnChanges {
   @Input() poem: Poem | null = null;
   @Input() variant: 'sheet' | 'inline' = 'inline';
   readonly panelId = 'poem-meaning-panel-' + (++PoemMeaningComponent.nextId);
+  @ViewChild('dialog') dialog?: ElementRef<HTMLDialogElement>;
   open = false;
   get meaning() { return findPoemMeaning(this.poem); }
-  ngOnChanges(): void { this.open = false; }
-  toggle(): void { this.open = !this.open; }
-  close(): void { this.open = false; }
+  ngOnChanges(): void { this.close(); }
+  toggle(): void {
+    if (this.open) { this.close(); return; }
+    if (this.variant === 'sheet') {
+      const dialog = this.dialog?.nativeElement;
+      if (!dialog) return;
+      dialog.showModal();
+    }
+    this.open = true;
+  }
+  close(): void {
+    this.open = false;
+    const dialog = this.dialog?.nativeElement;
+    if (dialog?.open) dialog.close();
+  }
+  onNativeClose(): void { this.open = false; }
+  onDialogClick(event: MouseEvent): void {
+    if (event.target === this.dialog?.nativeElement) this.close();
+  }
   @HostListener('document:keydown.escape')
   onEscape(): void { if (this.open) this.close(); }
 }
