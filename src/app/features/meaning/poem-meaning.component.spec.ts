@@ -50,6 +50,22 @@ describe('PoemMeaningComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('هنوز توضیح بررسی‌شده‌ای آماده نشده');
   });
 
+  it('shows the player meaning above all stacking contexts in a native modal', () => {
+    fixture.componentRef.setInput('variant', 'sheet');
+    fixture.detectChanges();
+    const modal = fixture.nativeElement.querySelector('dialog.meaning__dialog') as HTMLDialogElement;
+    expect(modal).not.toBeNull();
+    expect(modal.open).toBeFalse();
+    (fixture.nativeElement.querySelector('.meaning__trigger') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(modal.open).toBeTrue();
+    expect(modal.textContent).toContain('به زبان ساده');
+    (modal.querySelector('.meaning__close') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(modal.open).toBeFalse();
+    expect(component.open).toBeFalse();
+  });
+
   it('resets the panel when a new poem arrives and closes on Escape', () => {
     component.toggle();
     component.onEscape();
