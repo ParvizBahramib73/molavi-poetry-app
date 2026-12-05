@@ -31,6 +31,8 @@ import {
   Language,
   MOULAVI_POET_ID,
   MOULAVI_URL_SLUG,
+  SupportedPoetId,
+  poetForId,
   Poem,
   PoemSummary,
   Poet,
@@ -149,11 +151,11 @@ export class GanjoorService {
    * Endpoint: `GET /api/ganjoor/poet/5`
    * Requirements: 1.1, 6.1, 6.4
    */
-  getPoet(): Observable<Poet> {
-    const url = buildScopedUrl(`/api/ganjoor/poet/${MOULAVI_POET_ID}`);
+  getPoet(poetId: SupportedPoetId = MOULAVI_POET_ID): Observable<Poet> {
+    const url = buildScopedUrl(`/api/ganjoor/poet/${poetId}`);
 
     return this.http.get<RawPoetCompleteViewModel>(url).pipe(
-      map((raw) => this.mapPoet(raw)),
+      map((raw) => this.mapPoet(raw, poetId)),
       withGanjoorErrorHandling(),
     );
   }
@@ -164,11 +166,11 @@ export class GanjoorService {
    * Endpoint: `GET /api/ganjoor/cat/{catId}?poems=true`
    * Requirements: 1.2, 1.3, 1.4, 6.1
    */
-  getCategory(catId: number): Observable<Category> {
+  getCategory(catId: number, poetId: SupportedPoetId = MOULAVI_POET_ID): Observable<Category> {
     const url = buildScopedUrl(`/api/ganjoor/cat/${catId}`, { poems: 'true' });
 
     return this.http.get<RawCatResponseViewModel | RawCatViewModel>(url).pipe(
-      map((raw) => this.mapCategory(raw)),
+      map((raw) => this.mapCategory(raw, poetForId(poetId).slug)),
       withGanjoorErrorHandling(),
     );
   }
@@ -254,7 +256,7 @@ export class GanjoorService {
    *
    * Requirements: 5.1, 1.4, 6.4
    */
-  searchPoems(term: string, page: number): Observable<SearchResultPage> {
+  searchPoems(term: string, page: number, poetId: SupportedPoetId = MOULAVI_POET_ID): Observable<SearchResultPage> {
     // buildScopedUrl وجود پارامتر term را به‌عنوان جست‌وجو تشخیص می‌دهد و
     // به‌صورت قطعی poetId=5 را تنظیم می‌کند (دامنه قابل دور زدن نیست).
     const url = buildScopedUrl('/api/ganjoor/poems/search', {
@@ -262,10 +264,10 @@ export class GanjoorService {
       catId: 0,
       PageNumber: page,
       PageSize: SEARCH_PAGE_SIZE,
-    });
+    }, poetId);
 
     return this.http.get<RawSummaryViewModel[]>(url).pipe(
-      map((raw) => this.mapSearchResults(raw, term, page)),
+      map((raw) => this.mapSearchResults(raw, term, page, poetForId(poetId).slug)),
       withGanjoorErrorHandling(),
     );
   }
@@ -329,30 +331,30 @@ export class GanjoorService {
   // نگاشت‌های خصوصی از view model خام به مدل داخلی
   // -------------------------------------------------------------------------
 
-  private mapPoet(raw: RawPoetCompleteViewModel): Poet {
+  private mapPoet(raw: RawPoetCompleteViewModel, poetId: SupportedPoetId = MOULAVI_POET_ID): Poet {
     const cat = raw?.cat;
     return {
-      id: raw?.poet?.id ?? MOULAVI_POET_ID,
-      name: raw?.poet?.name ?? 'مولوی',
-      urlSlug: MOULAVI_URL_SLUG,
-      rootCategory: this.mapRawCat(cat),
+      id: raw?.poet?.id ?? poetId,
+      name: raw?.poet?.name ?? poetForId(poetId).name,
+      urlSlug: poetForId(poetId).slug,
+      rootCategory: this.mapRawCat(cat, poetForId(poetId).slug),
     };
   }
 
-  private mapCategory(raw: RawCatResponseViewModel | RawCatViewModel): Category {
+  private mapCategory(raw: RawCatResponseViewModel | RawCatViewModel, slug: string = MOULAVI_URL_SLUG): Category {
     // پاسخ ممکن است cat را در ریشه یا داخل پوشش { cat } قرار دهد.
     const cat: RawCatViewModel | undefined =
       (raw as RawCatResponseViewModel)?.cat ?? (raw as RawCatViewModel);
-    return this.mapRawCat(cat);
+    return this.mapRawCat(cat, slug);
   }
 
-  private mapRawCat(cat: RawCatViewModel | undefined): Category {
+  private mapRawCat(cat: RawCatViewModel | undefined, slug: string = MOULAVI_URL_SLUG): Category {
     const parentUrl = cat?.fullUrl ?? '';
     const children: CategorySummary[] = scopeResults(
-      (cat?.children ?? []).map((child) => this.mapSummary(child, parentUrl)),
+      (cat?.children ?? []).map((child) => this.mapSummary(child, parentUrl)), slug,
     );
     const poems: PoemSummary[] = scopeResults(
-      (cat?.poems ?? []).map((poem) => this.mapSummary(poem, parentUrl)),
+      (cat?.poems ?? []).map((poem) => this.mapSummary(poem, parentUrl)), slug,
     );
 
     return {
@@ -468,10 +470,11 @@ export class GanjoorService {
     raw: RawSummaryViewModel[] | null | undefined,
     term: string,
     page: number,
+    slug: string = MOULAVI_URL_SLUG,
   ): SearchResultPage {
     const items = raw ?? [];
     // تضمین مضاعف محدودسازی به مولوی علاوه بر poetId=5.
-    const scoped = scopeResults(items.map((item) => this.mapSummary(item)));
+    const scoped = scopeResults(items.map((item) => this.mapSummary(item)), slug);
     const results: PoemSummary[] = scoped.slice(0, SEARCH_PAGE_SIZE);
 
     return {
