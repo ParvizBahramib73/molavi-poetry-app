@@ -161,7 +161,7 @@ export class SearchComponent implements OnInit, OnDestroy {
     this.loadingMore = true;
     this.moreError = false;
     this.loadMoreSubscription?.unsubscribe();
-    this.loadMoreSubscription = this.ganjoor.searchPoems(this.lastSearchedTerm, this.currentPage + 1, this.poets.selectedId() === 5 ? undefined : this.poets.selectedId())
+    this.loadMoreSubscription = (this.poets.selectedId() === 5 ? this.ganjoor.searchPoems(this.lastSearchedTerm, this.currentPage + 1) : this.ganjoor.searchPoems(this.lastSearchedTerm, this.currentPage + 1, 3))
       .subscribe({
         next: (page) => {
           if (generation !== this.generation) return;
@@ -199,7 +199,7 @@ export class SearchComponent implements OnInit, OnDestroy {
     this.currentPage = 0;
     this.hasMore = false;
     const generation = this.generation;
-    this.searchSubscription = this.ganjoor.searchPoems(term, 1, this.poets.selectedId() === 5 ? undefined : this.poets.selectedId()).subscribe({
+    this.searchSubscription = (this.poets.selectedId() === 5 ? this.ganjoor.searchPoems(term, 1) : this.ganjoor.searchPoems(term, 1, 3)).subscribe({
       next: (page) => {
         if (generation !== this.generation) return;
         this.results = page.results.map((item) => this.toHit(item));
