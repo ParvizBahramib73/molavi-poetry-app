@@ -52,10 +52,15 @@ export function belongsToMoulavi(fullUrl: string | null | undefined): boolean {
  * @param items - فهرست خام آیتم‌ها (که ممکن است شامل آیتم‌های خارج از دامنه باشد).
  * @returns فهرستی تازه شامل تنها آیتم‌های مولوی.
  */
-export function scopeResults<T extends ScopableItem>(items: readonly T[]): T[] {
+export function scopeResults<T extends ScopableItem>(items: readonly T[], slug: string = MOULAVI_URL_SLUG): T[] {
   if (!Array.isArray(items)) {
     return [];
   }
 
-  return items.filter((item) => belongsToMoulavi(item?.fullUrl));
+  return items.filter((item) => {
+    const first = typeof item?.fullUrl === 'string'
+      ? item.fullUrl.trim().replace(/^\/+/, '').split('/')[0]
+      : '';
+    return first === slug;
+  });
 }
