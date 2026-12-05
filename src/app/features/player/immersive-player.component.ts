@@ -23,6 +23,7 @@ import { EmptyStateComponent } from '../../shared/empty-state/empty-state.compon
 import { ErrorStateComponent } from '../../shared/error-state/error-state.component';
 import { LoadingIndicatorComponent } from '../../shared/loading-indicator/loading-indicator.component';
 import { PoemPickerComponent } from './poem-picker.component';
+import { PoemMeaningComponent } from '../meaning/poem-meaning.component';
 import {
   buildTimingsFromSync,
   computeVerseTimings,
@@ -85,6 +86,7 @@ function normalizeRecitationArtist(value: string | null | undefined): string {
     ErrorStateComponent,
     EmptyStateComponent,
     PoemPickerComponent,
+    PoemMeaningComponent,
   ],
   template: `
     <section class="player" dir="rtl" [class.player--large-text]="textLarge">
@@ -198,6 +200,9 @@ function normalizeRecitationArtist(value: string | null | undefined): string {
           <a class="player__quick-action" [routerLink]="['/poem', poem.id]">
             <span aria-hidden="true">▤</span> خواندن متن
           </a>
+        </div>
+        <div class="player__meaning">
+          <app-poem-meaning [poem]="poem" variant="sheet" />
         </div>
 
         <!-- شِوْرون‌های لبه برای سوایپ بین اشعار -->
@@ -565,6 +570,8 @@ function normalizeRecitationArtist(value: string | null | undefined): string {
         flex-direction: row;
         gap: 0.5rem;
       }
+
+      .player__meaning { position: relative; z-index: 5; width: 100%; max-width: 38rem; }
 
       .player__quick-actions {
         position: relative;
