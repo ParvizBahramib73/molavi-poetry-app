@@ -11,6 +11,7 @@ import { GanjoorApiError, Poem, Recitation } from '../../models';
 import { AudioPlayerComponent } from '../audio/audio-player.component';
 import { RecitationListComponent } from '../audio/recitation-list.component';
 import { TranslationPanelComponent } from '../translations/translation-panel.component';
+import { PoemMeaningComponent } from '../meaning/poem-meaning.component';
 import { EmptyStateComponent } from '../../shared/empty-state/empty-state.component';
 import { ErrorStateComponent } from '../../shared/error-state/error-state.component';
 import { LoadingIndicatorComponent } from '../../shared/loading-indicator/loading-indicator.component';
@@ -44,6 +45,7 @@ import { PoemTextComponent } from './poem-text.component';
     RecitationListComponent,
     AudioPlayerComponent,
     TranslationPanelComponent,
+    PoemMeaningComponent,
     RouterLink,
   ],
   template: `
@@ -65,6 +67,12 @@ import { PoemTextComponent } from './poem-text.component';
             شنیدن همگام با متن
           </a>
         </header>
+      }
+
+      @if (poem) {
+        <div class="reading__meaning">
+          <app-poem-meaning [poem]="poem" variant="inline" />
+        </div>
       }
 
       <!-- بخش ۱: متن شعر (R7.2) -->
@@ -199,6 +207,8 @@ import { PoemTextComponent } from './poem-text.component';
         font-size: 0.92rem;
         line-height: 1.7;
       }
+
+      .reading__meaning { width: 100%; }
 
       .reading__section {
         width: 100%;
